@@ -15,7 +15,7 @@ export function NotFound() {
         </h1>
         <p className="mt-2 text-[15.5px] text-ink-2">The address may be wrong, or the page has moved.</p>
         <div className="mt-6">
-          <ButtonLink to="/projects">Go to projects</ButtonLink>
+          <ButtonLink to="/">Go to the community</ButtonLink>
         </div>
       </div>
     </div>

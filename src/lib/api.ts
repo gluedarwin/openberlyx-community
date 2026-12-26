@@ -49,10 +49,64 @@ export type User = {
   name: string
   email: string
   bio: string
+  headline: string
+  location: string
+  interests: string[]
   createdAt: string
   githubLogin: string | null
   hasGithubToken: boolean
   hasServerToken: boolean
+}
+
+export type Member = {
+  id: string
+  name: string
+  headline: string
+  bio: string
+  location: string
+  interests: string[]
+  online: boolean
+  createdAt: string
+  githubLogin: string | null
+  isSelf: boolean
+  postCount?: number
+  spaceCount?: number
+}
+
+export type PostAuthor = { id: string; name: string; headline: string; online: boolean }
+
+export type Post = {
+  id: string
+  body: string
+  createdAt: string
+  author: PostAuthor
+  space: { id: string; name: string } | null
+  canDelete: boolean
+}
+
+export type Space = {
+  id: string
+  name: string
+  description: string
+  createdAt: string
+  createdBy: { id: string; name: string } | null
+  memberCount: number
+  postCount: number
+  joined: boolean
+  lastActivityAt: string
+}
+
+export type Message = {
+  id: string
+  body: string
+  createdAt: string
+  mine: boolean
+}
+
+export type Conversation = {
+  user: Member
+  last: { body: string; createdAt: string; mine: boolean } | null
+  unread: number
 }
 
 export type GithubProfile = {
