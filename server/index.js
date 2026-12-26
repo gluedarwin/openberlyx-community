@@ -12,6 +12,8 @@ import { readFile, stat as statFile } from 'node:fs/promises'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { mountSocial } from './social.js'
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 // ---------- .env ----------
@@ -43,7 +45,7 @@ mkdirSync(DATA_DIR, { recursive: true })
 const DB_PATH = join(DATA_DIR, 'db.json')
 
 function emptyDb() {
-  return { users: [], sessions: [] }
+  return { users: [], sessions: [], posts: [], spaces: [], memberships: [], messages: [] }
 }
 function loadDb() {
   try {
@@ -51,6 +53,10 @@ function loadDb() {
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      posts: Array.isArray(parsed.posts) ? parsed.posts : [],
+      spaces: Array.isArray(parsed.spaces) ? parsed.spaces : [],
+      memberships: Array.isArray(parsed.memberships) ? parsed.memberships : [],
+      messages: Array.isArray(parsed.messages) ? parsed.messages : [],
     }
   } catch {
     return emptyDb()
@@ -114,7 +120,10 @@ function currentUser(c) {
   const hash = sha256(token)
   const session = db.sessions.find((s) => s.hash === hash)
   if (!session || session.expiresAt < Date.now()) return null
-  return db.users.find((u) => u.id === session.userId) || null
+  const user = db.users.find((u) => u.id === session.userId) || null
+  // Track presence in memory so other members see who is online.
+  if (user) user.lastSeenAt = Date.now()
+  return user
 }
 function startSession(c, user) {
   const token = randomBytes(32).toString('hex')
@@ -145,6 +154,9 @@ function publicUser(u) {
     name: u.name,
     email: u.email,
     bio: u.bio || '',
+    headline: u.headline || '',
+    location: u.location || '',
+    interests: Array.isArray(u.interests) ? u.interests : [],
     createdAt: u.createdAt,
     githubLogin: u.githubLogin || null,
     hasGithubToken: Boolean(u.githubToken),
@@ -371,9 +383,13 @@ app.post('/api/auth/register', async (c) => {
     name,
     email,
     bio: '',
+    headline: '',
+    location: '',
+    interests: [],
     salt,
     passwordHash: hashPassword(password, salt),
     createdAt: new Date().toISOString(),
+    lastSeenAt: Date.now(),
     githubToken: null,
     githubLogin: null,
   }
@@ -417,6 +433,30 @@ app.patch('/api/account', async (c) => {
   if (data && typeof data.bio === 'string') {
     if (data.bio.length > 600) return c.json({ error: 'Keep the bio under 600 characters.' }, 400)
     user.bio = data.bio.trim()
+  }
+  if (data && typeof data.headline === 'string') {
+    const headline = data.headline.trim()
+    if (headline.length > 100) return c.json({ error: 'Keep the headline under 100 characters.' }, 400)
+    user.headline = headline
+  }
+  if (data && typeof data.location === 'string') {
+    const location = data.location.trim()
+    if (location.length > 80) return c.json({ error: 'Keep the location under 80 characters.' }, 400)
+    user.location = location
+  }
+  if (data && Array.isArray(data.interests)) {
+    const seen = new Set()
+    const interests = []
+    for (const raw of data.interests) {
+      if (typeof raw !== 'string') continue
+      const value = raw.trim().replace(/\s+/g, ' ').slice(0, 30)
+      const key = value.toLowerCase()
+      if (!value || seen.has(key)) continue
+      seen.add(key)
+      interests.push(value)
+    }
+    if (interests.length > 8) return c.json({ error: 'Pick up to 8 interests.' }, 400)
+    user.interests = interests
   }
   persist()
   return c.json({ user: publicUser(user) })
@@ -671,6 +711,9 @@ app.get('/api/github/repos/:repo/releases/assets/:id/download', async (c) => {
     return c.json({ error: friendlyGithubError(err) }, 502)
   }
 })
+
+// ---- social: members, posts, spaces, messages ----
+mountSocial(app, { db, persist, currentUser, publicUser, allow, clientKey })
 
 // ---- API 404 ----
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404))
