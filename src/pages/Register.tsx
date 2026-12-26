@@ -62,7 +62,7 @@ export function RegisterPage() {
           <h1 tabIndex={-1} data-page-title className="mt-4 text-[26px] font-extrabold text-ink outline-none">
             Create an account
           </h1>
-          <p className="mt-1.5 text-[15px] text-ink-2">Join OpenBerlyx Community to take part in projects and issues.</p>
+          <p className="mt-1.5 text-[15px] text-ink-2">Join OpenBerlyx Community to meet people, share posts and follow the projects.</p>
           <form noValidate onSubmit={submit} className="mt-6 space-y-4" aria-label="Create account">
             {error && <Notice kind="error">{error}</Notice>}
             <TextField
