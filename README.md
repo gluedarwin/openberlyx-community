@@ -1,10 +1,11 @@
 # OpenBerlyx Community
 
 A self-hosted community site for the open-source projects of
-[gluedarwin](https://github.com/gluedarwin). It has real accounts, a projects
-browser, release downloads, a source download and an issue form. All GitHub
-data is fetched by the site's own server, and downloads are streamed through
-it too, so the site has no GitHub iframes and opens no GitHub pop-ups.
+[gluedarwin](https://github.com/gluedarwin). It is a small social network
+(members, profiles, posts, spaces and direct messages) with real accounts, plus
+a projects browser with release downloads, source downloads and an issue form.
+All GitHub data is fetched by the site's own server, and downloads are streamed
+through it too, so the site has no GitHub iframes and opens no GitHub pop-ups.
 
 It runs on a plain Node.js server, so you can host it on a Windows Server 2022
 VPS (or any machine with Node.js).
@@ -12,8 +13,24 @@ VPS (or any machine with Node.js).
 ## Features
 
 - **Accounts:** register, sign in, sign out, change your password, edit your
-  name and bio. Passwords are hashed with scrypt. Sessions use an HttpOnly
-  cookie and are stored on the server.
+  name, headline, location, interests and bio. Passwords are hashed with scrypt.
+  Sessions use an HttpOnly cookie and are stored on the server.
+- **Members:** a directory of every real account, with search and an
+  "Online now" filter. Each member has a profile page with their bio, interests,
+  spaces and posts. Online status comes from real activity in the last 5
+  minutes.
+- **People like you (Discover):** suggests real members who share your
+  interests. Add interests on your Account page to get matches.
+- **The Latest:** a live feed of all posts. Signed-in members can post, and
+  delete their own posts.
+- **Spaces:** groups created by members. Join or leave a space, read its posts
+  and its member list, and post in it (posting in a space joins it).
+- **Messages:** direct messages between real members, with unread counts,
+  read marks and automatic updates. Members can only message each other.
+- **Live updates:** pages poll the server while the tab is visible and reload
+  when the tab gets focus again. There are no fake accounts, posts, messages,
+  spaces or groups: the database starts empty and only holds what real members
+  create.
 - **Projects:** every public repository of `gluedarwin` with search, sort,
   stars, forks, language, topics and last update time.
 - **Project page:**
@@ -30,8 +47,19 @@ VPS (or any machine with Node.js).
   to dark mode, the site switches to its dark theme. Users can override this
   in Account settings or with the theme button in the header (System / Light
   / Dark).
-- **No demo data:** there are no fake users, posts, messages or groups. The
-  database starts empty.
+
+## Pages
+
+| Path | What |
+|---|---|
+| `/`, `/members` | Members directory with search and the Online now filter |
+| `/members/:id` | Member profile: bio, interests, spaces and posts |
+| `/discover` | People like you: members who share your interests |
+| `/latest` | The Latest: the community feed |
+| `/spaces`, `/spaces/:id` | Spaces list, and one space with its members and posts |
+| `/messages`, `/messages/:id` | Direct messages |
+| `/projects`, `/projects/:name` | GitHub projects of `gluedarwin`, releases, source and issues |
+| `/login`, `/register`, `/account` | Sign in, create an account, your settings |
 
 ## Run it on Windows Server 2022
 
@@ -107,9 +135,12 @@ The server reads `.env` from the project folder on startup.
 
 ## Data and backups
 
-- Accounts, sessions and encrypted GitHub tokens live in `data/db.json`.
+- Accounts, sessions, posts, spaces, memberships, messages and encrypted GitHub
+  tokens live in one file: `data/db.json`.
 - Copy the whole `data` folder to back it up. Keep it private.
-- To reset all accounts, stop the server and delete `data/db.json`.
+- To reset everything, stop the server and delete `data/db.json`.
+- The database starts empty. There are no demo or fake accounts, posts,
+  messages or spaces.
 
 ## Create a GitHub token for issue creation
 
@@ -137,11 +168,16 @@ terminal. Keep `PORT=3000` (the default) when you use the Vite dev server.
 
 - `server/index.js`: the Node server (Hono). Auth, account API, GitHub API
   proxy, download proxy and the static app.
+- `server/social.js`: members, posts, spaces, direct messages and presence.
 - `src/`: the React app.
-  - `src/pages/`: `Projects`, `Project`, `Login`, `Register`, `Account`,
+  - `src/pages/`: `Members`, `Member`, `Discover`, `Latest`, `Spaces`,
+    `Messages`, `Projects`, `Project`, `Login`, `Register`, `Account`,
     `NotFound`.
-  - `src/lib/`: API client, app store (auth, toasts, theme), router, helpers.
-  - `src/components/`: buttons, fields, notices and other shared pieces.
+  - `src/lib/`: API client and types, app store (auth, toasts, theme), router,
+    polling hook and formatting helpers.
+  - `src/components/`: buttons, fields, notices, avatars, member cards, post
+    cards and the post composer.
+  - `src/shell/`: the app frame and header.
   - `src/styles.css`: design tokens, light and dark themes, component classes
     and README styles.
 - `dist/client/`: build output served by the server.
