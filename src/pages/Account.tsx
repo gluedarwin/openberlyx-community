@@ -9,7 +9,7 @@ import { PageHeader } from '../components/SectionHeader'
 import { ApiError, api, type User } from '../lib/api'
 import { cx } from '../lib/cx'
 import { formatDate } from '../lib/format'
-import { useRouter } from '../lib/router'
+import { Link, useRouter } from '../lib/router'
 import { useApp, type ThemeMode } from '../lib/store'
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
@@ -35,6 +35,9 @@ export function AccountPage() {
 
   const [name, setName] = useState(user?.name ?? '')
   const [bio, setBio] = useState(user?.bio ?? '')
+  const [headline, setHeadline] = useState(user?.headline ?? '')
+  const [location, setLocation] = useState(user?.location ?? '')
+  const [interests, setInterests] = useState((user?.interests ?? []).join(', '))
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErr, setProfileErr] = useState('')
   const [profileOk, setProfileOk] = useState('')
@@ -55,6 +58,9 @@ export function AccountPage() {
     if (user) {
       setName(user.name)
       setBio(user.bio)
+      setHeadline(user.headline)
+      setLocation(user.location)
+      setInterests(user.interests.join(', '))
     }
   }, [user])
 
@@ -80,7 +86,19 @@ export function AccountPage() {
     }
     setProfileBusy(true)
     try {
-      const r = await api<{ user: User }>('/api/account', { method: 'PATCH', body: { name: name.trim(), bio: bio.trim() } })
+      const r = await api<{ user: User }>(`/api/account`, {
+        method: 'PATCH',
+        body: {
+          name: name.trim(),
+          bio: bio.trim(),
+          headline: headline.trim(),
+          location: location.trim(),
+          interests: interests
+            .split(',')
+            .map((i) => i.trim())
+            .filter(Boolean),
+        },
+      })
       setUser(r.user)
       setProfileOk('Profile saved.')
       toast('Profile saved.')
@@ -181,6 +199,9 @@ export function AccountPage() {
           <h2 className="text-[18px] font-extrabold text-ink">{user.name}</h2>
           <p className="text-[14px] text-ink-2">{user.email}</p>
           <p className="text-[13px] text-ink-3">Member since {formatDate(user.createdAt)}</p>
+          <Link to={`/members/${encodeURIComponent(user.id)}`} className="mt-1 inline-block rounded text-[13.5px] font-bold text-primary hover:underline">
+            View your public profile
+          </Link>
         </div>
         {user.githubLogin && (
           <span className="chip">
@@ -205,8 +226,33 @@ export function AccountPage() {
             <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="name" />
             <div>
               <span className="field-label">Email</span>
-              <p className="flex h-[42px] items-center text-[15px] text-ink-2">{user.email}</p>
+              <p className="flex h-[42px] items-center truncate text-[15px] text-ink-2">{user.email}</p>
               <p className="field-hint">This is the address you sign in with.</p>
+            </div>
+            <TextField
+              label="Headline"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              maxLength={100}
+              placeholder="For example: Backend developer in Oslo"
+              hint="A short line under your name on your profile."
+            />
+            <TextField
+              label="Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              maxLength={80}
+              autoComplete="address-level2"
+              placeholder="For example: Oslo, Norway"
+            />
+            <div className="sm:col-span-2">
+              <TextField
+                label="Interests"
+                value={interests}
+                onChange={(e) => setInterests(e.target.value)}
+                placeholder="For example: open source, TypeScript, self-hosting"
+                hint="Separate up to 8 interests with commas. They power the People like you page."
+              />
             </div>
             <div className="sm:col-span-2">
               <TextArea
